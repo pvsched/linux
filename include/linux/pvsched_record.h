@@ -5,7 +5,8 @@
  * records, and each side shows what it has in debugfs, so a test can
  * compare them.
  *
- * Guest side (virt/pvsched/guest_record.c, PVSCHED_GUEST_RECORD): it
+ * Guest side (virt/pvsched/guest_record.c, PVSCHED_GUEST_RECORD, enabled by
+ * PVSCHED_GUEST_EXT_POLICY="record"): it
  * negotiates for "record" v1 with the CUSTOM protocol, and on each vCPU
  * its sched_switch and interrupt hooks keep totals of context switches
  * and hardirq events, and the pid switched in last, in struct

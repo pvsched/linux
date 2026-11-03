@@ -40,10 +40,11 @@
  * of a task that stays current, new tasks (sched_wakeup_new), and the idle
  * task, which publishes as NORMAL nice 0.
  *
- * A kernel built with the guest side of an external host policy publishes
- * none of the above: the core keeps its hooks and calls the policy's in
- * their place, with the policy's part of the page.  It negotiates only for
- * that policy's name and version, and the policy's protocol is its own.
+ * A kernel built with the guest side of an external host policy
+ * (PVSCHED_GUEST_EXT_POLICY names it) publishes none of the above: the core
+ * keeps its hooks and calls the policy's in their place, with the policy's
+ * part of the page.  It negotiates only for that policy's name and version,
+ * and the policy's protocol is its own.
  *
  * Hooks run only after the host enabled at least one vCPU, and each checks its
  * own page's status, so a guest with this support runs unchanged elsewhere.
@@ -88,12 +89,18 @@ static bool pvsched_publishing;
 /* The CPUs whose pages the last prepare reset: the set handed to the VMM. */
 static struct cpumask pvsched_prepared_cpus;
 
-/* The built-in guest external policy, in place of the default protocol. */
+/*
+ * The built-in guest external policy, in place of the default protocol.
+ * PVSCHED_GUEST_EXT_POLICY names it; the policy's own option, enabled by
+ * that name, links its descriptor in.
+ */
 #define pvsched_has_ext_policy	(!IS_ENABLED(CONFIG_PVSCHED_GUEST_DEFAULT))
 #if IS_ENABLED(CONFIG_PVSCHED_GUEST_DEFAULT)
 #define pvsched_ext_policy	((const struct pvsched_guest_ext_policy *)NULL)
+#define pvsched_ext_policy_cfg	""
 #else
 #define pvsched_ext_policy	(&pvsched_guest_ext_policy)
+#define pvsched_ext_policy_cfg	CONFIG_PVSCHED_GUEST_EXT_POLICY
 #endif
 
 static char pvsched_policy[PVSCHED_NAME_MAX];
@@ -480,7 +487,19 @@ int pvsched_guest_prepare(const char *policy, u32 policy_version,
 		ret = -EPERM;
 		goto out;
 	}
-	/* It serves only its own host policy; stay inert otherwise. */
+	/*
+	 * It serves only its own host policy; stay inert otherwise.  The
+	 * descriptor linked in must be the policy the build named: a policy
+	 * whose option matches one name but negotiates another is a bug in
+	 * that policy, not a host to serve.
+	 */
+	if (pvsched_has_ext_policy &&
+	    WARN_ONCE(strcmp(pvsched_ext_policy_cfg, pvsched_ext_policy->name),
+		      "pvsched_guest: built for external policy '%s' but '%s' is linked in\n",
+		      pvsched_ext_policy_cfg, pvsched_ext_policy->name)) {
+		ret = -EINVAL;
+		goto out;
+	}
 	if (pvsched_has_ext_policy &&
 	    (strcmp(policy, pvsched_ext_policy->name) ||
 	     policy_version != pvsched_ext_policy->version)) {

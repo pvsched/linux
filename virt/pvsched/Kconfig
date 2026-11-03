@@ -106,31 +106,38 @@ config PARAVIRT_SCHED_GUEST
 
 	  If unsure, say N.
 
-choice
-	prompt "What the pvsched guest publishes"
+config PVSCHED_GUEST_EXT_POLICY
+	string "Guest side of an external policy (empty: the default protocol)"
 	depends on PARAVIRT_SCHED_GUEST
-	default PVSCHED_GUEST_DEFAULT
+	default ""
 	help
-	  A guest publishes for one host policy, chosen here.  Against a host
-	  that runs another policy, the guest negotiates nothing and runs
+	  A guest publishes for one host policy, named here.  Empty, the
+	  guest publishes task intent, interrupt state and interrupt
+	  acknowledgments in the default protocol, for the host's built-in
+	  default policy and any other policy that uses that protocol.
+
+	  Otherwise, the name of the one external host policy this guest
+	  carries the guest side of, as the policy negotiates it with the
+	  host, such as "record".  Each guest external policy defines an
+	  option of its own that is enabled when this names it (see
+	  PVSCHED_GUEST_RECORD), and provides pvsched_guest_ext_policy and
+	  its hooks (see <linux/pvsched_guest.h>).  A name no option matches
+	  leaves those undefined, which fails the link.  Against a host that
+	  runs another policy, the guest negotiates nothing and runs
 	  unchanged.
 
+	  If unsure, leave empty.
+
 config PVSCHED_GUEST_DEFAULT
-	bool "The default policy"
-	help
-	  Publish task intent, interrupt state and interrupt acknowledgments
-	  in the default protocol, for the host's built-in default policy and
-	  any other policy that uses that protocol.
+	def_bool PARAVIRT_SCHED_GUEST && PVSCHED_GUEST_EXT_POLICY = ""
 
 config PVSCHED_GUEST_RECORD
-	bool "The record example external policy"
+	def_bool PARAVIRT_SCHED_GUEST && PVSCHED_GUEST_EXT_POLICY = "record"
 	help
 	  Count each vCPU's context switches and hardirq events for the
 	  "record" example external host policy, a pvsched selftest module,
 	  which records them without changing any scheduling.  An example
 	  of a guest external policy; not useful otherwise.
-
-endchoice
 
 config PVSCHED_GUEST_PCI
 	tristate "pvsched guest PCI transport"

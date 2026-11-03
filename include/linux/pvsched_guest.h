@@ -30,9 +30,9 @@
  *
  * What the core publishes is chosen when the kernel is built: the default
  * policy's protocol, or the built-in guest side of one external host
- * policy.  A guest external policy negotiates only for its own name and
- * version, with the CUSTOM protocol and POLICY mode; against any other
- * host policy the guest stays inert.
+ * policy, named by PVSCHED_GUEST_EXT_POLICY.  A guest external policy
+ * negotiates only for its own name and version, with the CUSTOM protocol
+ * and POLICY mode; against any other host policy the guest stays inert.
  */
 #ifndef _LINUX_PVSCHED_GUEST_H
 #define _LINUX_PVSCHED_GUEST_H
@@ -55,9 +55,13 @@ void pvsched_guest_teardown(void);
  * below, and the core calls them directly.  Each area is its part of a
  * page, bytes PVSCHED_OPAQUE_OFFSET onwards, whose layout it shares with
  * its host policy.  The hooks run only for a vCPU the host enabled.
+ *
+ * The policy's Kconfig option is a def_bool on PVSCHED_GUEST_EXT_POLICY
+ * naming it, which is also the name below: that is what links exactly one
+ * descriptor in, and the core refuses to serve if the two disagree.
  */
 struct pvsched_guest_ext_policy {
-	/* The host policy it negotiates for. */
+	/* The host policy it negotiates for; equals PVSCHED_GUEST_EXT_POLICY. */
 	const char *name;
 	u32 version;
 	/* Whether to call pvsched_guest_ext_policy_cs_update() at all. */

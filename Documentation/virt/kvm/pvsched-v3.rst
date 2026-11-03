@@ -648,12 +648,17 @@ published.  ``pvsched_guest.allow=`` lists the host policies the guest accepts
 
 A guest serves one host policy, chosen when the kernel is built.  Instead of
 the default protocol, it can carry the guest side of one external policy,
-built in so that it exists before a transport probes.  The core keeps its
-``sched_switch`` probe and interrupt hook and calls the guest external
-policy's directly, with that policy's part of the page; it negotiates only for
-the policy's name and version, with the CUSTOM protocol and POLICY mode, and
-stays inert against a host advertising any other policy.
-``CONFIG_PVSCHED_GUEST_RECORD`` is an example, paired with the ``record``
+built in so that it exists before a transport probes.
+``CONFIG_PVSCHED_GUEST_EXT_POLICY`` names that policy, as it negotiates with
+the host; empty, the guest publishes the default protocol.  Each guest
+external policy defines its own option as a ``def_bool`` on that name, so
+adding one touches no core file, and exactly one descriptor is linked in.
+The core keeps its ``sched_switch`` probe and interrupt hook and calls the
+guest external policy's directly, with that policy's part of the page; it
+negotiates only for the policy's name and version, with the CUSTOM protocol
+and POLICY mode, and stays inert against a host advertising any other
+policy.  ``CONFIG_PVSCHED_GUEST_EXT_POLICY="record"`` enables
+``CONFIG_PVSCHED_GUEST_RECORD``, an example paired with the ``record``
 selftest module: the guest counts context switches and hardirq events, and
 the host records them without scheduling anything.
 
